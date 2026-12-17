@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { trackEvent } from "../analytics/pendo";
 import { sendAssistantMessage, type ChatMessage } from "../api/assistant";
 
 const SUGGESTED_PROMPTS = [
@@ -35,6 +36,15 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
     try {
       const reply = await sendAssistantMessage(conversationId, conversation);
       setMessages((current) => [...current, reply.message]);
+      // Track Event: the assistant answered and the reply was added to the chat.
+      trackEvent("Assistant reply received", {
+        conversation_id: reply.conversationId,
+        prompt_count: conversation.filter((message) => message.role === "user").length,
+        message_count: conversation.length + 1,
+        prompt_length: prompt.length,
+        reply_length: reply.message.content.length,
+        suggested_prompt: SUGGESTED_PROMPTS.includes(prompt),
+      });
     } catch (e) {
       setError((e as Error).message);
     } finally {
